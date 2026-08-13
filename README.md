@@ -1,5 +1,7 @@
 # prometheus
 
+> **ANVIL Demo** — [How this role was built (AI-assisted session log)](docs/creation-log.md)
+
 ## Description
 
 A **product role** (standalone-first) that automates the full lifecycle of Prometheus
