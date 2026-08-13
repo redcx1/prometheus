@@ -1,0 +1,18 @@
+---
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: default
+
+receivers:
+  - name: default
+{% if prometheus_eda_webhook_enabled and prometheus_eda_webhook_url %}
+    webhook_configs:
+      - url: "{{ prometheus_eda_webhook_url }}"
+        send_resolved: true
+{% endif %}

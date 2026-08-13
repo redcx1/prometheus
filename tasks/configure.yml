@@ -1,0 +1,4 @@
+---
+- name: "Configure prometheus ({{ prometheus_role }})"
+  ansible.builtin.include_tasks:
+    file: "configure_{{ prometheus_role }}.yml"

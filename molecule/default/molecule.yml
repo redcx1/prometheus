@@ -1,0 +1,65 @@
+---
+driver:
+  name: docker
+
+platforms:
+  - name: prometheus-server
+    image: registry.access.redhat.com/ubi9/ubi-init:latest
+    pre_build_image: true
+    privileged: false
+    override_command: false
+    pull: true
+    published_ports:
+      - "9090:9090"
+      - "9093:9093"
+    tmpfs:
+      - /run
+      - /tmp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    capabilities:
+      - SYS_TIME
+    env:
+      container: docker
+
+  - name: prometheus-node
+    image: registry.access.redhat.com/ubi9/ubi-init:latest
+    pre_build_image: true
+    privileged: false
+    override_command: false
+    pull: true
+    published_ports:
+      - "9100:9100"
+    tmpfs:
+      - /run
+      - /tmp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    capabilities:
+      - SYS_TIME
+    env:
+      container: docker
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      interpreter_python: auto_silent
+      callbacks_enabled: profile_tasks
+  inventory:
+    host_vars:
+      prometheus-server:
+        ansible_host: localhost
+      prometheus-node:
+        ansible_host: localhost
+
+scenario:
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - converge
+    - converge
+    - verify
+    - destroy

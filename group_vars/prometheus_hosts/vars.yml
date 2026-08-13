@@ -1,0 +1,18 @@
+---
+# prometheus_hosts — companion group_vars for hosts running the prometheus role.
+# Wire into your inventory:
+#   ln -s ../../../../roles/prometheus/group_vars/prometheus_hosts \
+#         inventories/<env>/group_vars/prometheus_hosts
+#
+# Requires security_level in group_vars/all (official | official_sensitive |
+# protected | secret | top_secret). Defaults to protected when unset.
+
+monitoring_spec: "{{ prometheus_monitoring_spec }}"
+
+firewall: >-
+  {{ (prometheus_firewall | selectattr('port', 'defined') | list)
+     if (security_level | default('protected')) == 'official'
+     else prometheus_firewall
+          + (prometheus_firewall_egress | default([])
+             if (security_level | default('protected')) in ['secret', 'top_secret']
+             else []) }}

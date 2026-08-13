@@ -1,0 +1,50 @@
+---
+# prometheus role — functional requirements (user-story / capability lens).
+# Tier 2 functional: Prometheus ships as a static Go binary and runs in a UBI9
+# container without compilation or privileged mode — no reason to drop below Tier 2.
+# Canonical source: https://prometheus.io/docs/prometheus/latest/getting_started/
+# Alertmanager: https://prometheus.io/docs/alerting/latest/alertmanager/
+# node_exporter: https://prometheus.io/docs/guides/node-exporter/
+
+functional_requirements:
+
+  - req_id: PROMETHEUS-FR-001
+    statement: >-
+      The role SHALL install Prometheus server and promtool from pre-built upstream
+      binaries without requiring a package repository, compilation, or subscription.
+    tier: 2
+    verified_by:
+      - molecule: default
+
+  - req_id: PROMETHEUS-FR-002
+    statement: >-
+      The role SHALL co-install Alertmanager on the Prometheus server host when
+      prometheus_alertmanager_enabled is true, and skip it cleanly when false.
+    tier: 2
+    verified_by:
+      - molecule: default
+
+  - req_id: PROMETHEUS-FR-003
+    statement: >-
+      The role SHALL install node_exporter on client hosts and expose a /metrics
+      endpoint on prometheus_node_exporter_port.
+    tier: 2
+    verified_by:
+      - molecule: default
+
+  - req_id: PROMETHEUS-FR-004
+    statement: >-
+      The monitor action SHALL translate an engine-neutral monitoring_spec into
+      Prometheus blackbox exporter probe targets (http/tcp/ping kinds) and alerting
+      rules (systemd/process kinds) without requiring product-specific knowledge.
+    tier: 2
+    verified_by:
+      - molecule: default
+
+  - req_id: PROMETHEUS-FR-005
+    statement: >-
+      All write operations SHALL be skipped and a dry-run summary emitted when
+      prometheus_execute is false, matching the platform dry-run gate convention.
+    tier: 2
+    verified_by:
+      - molecule: default

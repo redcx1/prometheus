@@ -1,0 +1,46 @@
+---
+- name: Report dry-run (prometheus_execute=false)
+  ansible.builtin.debug:
+    msg: >-
+      DRY RUN — prometheus_execute=false. Would install node_exporter {{ prometheus_node_exporter_version }}.
+  when: not (prometheus_execute | bool)
+
+- name: Install node_exporter
+  when: prometheus_execute | bool
+  become: true
+  block:
+    - name: Download node_exporter archive
+      ansible.builtin.get_url:
+        url: >-
+          https://github.com/prometheus/node_exporter/releases/download/v{{ prometheus_node_exporter_version }}/node_exporter-{{ prometheus_node_exporter_version }}.linux-amd64.tar.gz
+        dest: "/tmp/node_exporter-{{ prometheus_node_exporter_version }}.tar.gz"
+        mode: "0644"
+
+    - name: Extract node_exporter archive
+      ansible.builtin.unarchive:
+        src: "/tmp/node_exporter-{{ prometheus_node_exporter_version }}.tar.gz"
+        dest: /tmp
+        remote_src: true
+        creates: "/tmp/node_exporter-{{ prometheus_node_exporter_version }}.linux-amd64"
+
+    - name: Install node_exporter binary
+      ansible.builtin.copy:
+        src: "/tmp/node_exporter-{{ prometheus_node_exporter_version }}.linux-amd64/node_exporter"
+        dest: /usr/local/bin/node_exporter
+        owner: root
+        group: root
+        mode: "0755"
+        remote_src: true
+
+    - name: Deploy node_exporter systemd unit
+      ansible.builtin.template:
+        src: node_exporter.service.j2
+        dest: /etc/systemd/system/node_exporter.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: prometheus - reload systemd
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true

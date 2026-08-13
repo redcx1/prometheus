@@ -1,0 +1,17 @@
+[Unit]
+Description=Alertmanager
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ prometheus_user }}
+Group={{ prometheus_group }}
+ExecStart=/usr/local/bin/alertmanager \
+  --config.file={{ prometheus_alertmanager_config_dir }}/alertmanager.yml \
+  --storage.path={{ prometheus_alertmanager_data_dir }} \
+  --web.listen-address=:{{ prometheus_alertmanager_port }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,27 @@
+---
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+{% if prometheus_alertmanager_enabled %}
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "localhost:{{ prometheus_alertmanager_port }}"
+{% endif %}
+
+rule_files:
+  - "{{ prometheus_config_dir }}/rules/*.yml"
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - "localhost:{{ prometheus_port }}"
+
+{% for job in prometheus_scrape_targets %}
+  - job_name: "{{ job.job_name }}"
+    static_configs:
+      - targets: {{ job.targets | to_yaml | trim }}
+{% endfor %}

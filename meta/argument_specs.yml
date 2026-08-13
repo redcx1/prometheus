@@ -1,0 +1,103 @@
+---
+argument_specs:
+  main:
+    short_description: >-
+      Prometheus monitoring server, Alertmanager, and node_exporter — full lifecycle.
+      Standalone-first product role.
+    description: >-
+      Installs Prometheus server and Alertmanager (co-located) or node_exporter
+      from pre-built upstream binaries (no package repo dependency). Supports full
+      lifecycle: install, configure, service state management, and a monitor action
+      that translates an engine-neutral monitoring_spec into Prometheus blackbox
+      probe targets and alerting rules. Integrates with monitoring_stack as
+      mon_action: prometheus_server or node_exporter.
+    options:
+      action:
+        description: >-
+          install downloads and installs the Prometheus binary, Alertmanager, and systemd
+          units (server) or node_exporter binary (node_exporter); configure renders
+          prometheus.yml and alertmanager.yml; started/stopped/restarted manage the
+          relevant service(s); monitor translates an engine-neutral monitoring_spec into
+          Prometheus blackbox probe targets and alerting rules.
+        type: str
+        default: install
+        choices:
+          - install
+          - configure
+          - started
+          - stopped
+          - restarted
+          - monitor
+      prometheus_role:
+        description: >-
+          Which component this host runs. server installs Prometheus + Alertmanager.
+          node_exporter installs the metrics scrape agent only.
+        type: str
+        default: server
+        choices:
+          - server
+          - node_exporter
+      prometheus_execute:
+        description: >-
+          Dry-run gate. false (default) reports what would be done without writing
+          files or downloading binaries. Set true for a real install/configure run.
+        type: bool
+        default: false
+      prometheus_version:
+        description: Prometheus release to install (GitHub releases tag).
+        type: str
+        default: "2.53.0"
+      prometheus_port:
+        description: Port Prometheus listens on.
+        type: int
+        default: 9090
+      prometheus_data_dir:
+        description: TSDB data directory.
+        type: str
+        default: /var/lib/prometheus
+      prometheus_config_dir:
+        description: Prometheus configuration directory.
+        type: str
+        default: /etc/prometheus
+      prometheus_retention_time:
+        description: TSDB retention period (e.g. 15d, 6h).
+        type: str
+        default: "15d"
+      prometheus_manage_service:
+        description: Whether to manage the systemd service. Set false in containers.
+        type: bool
+        default: true
+      prometheus_alertmanager_enabled:
+        description: Co-install and configure Alertmanager alongside the Prometheus server.
+        type: bool
+        default: true
+      prometheus_alertmanager_port:
+        description: Port Alertmanager listens on.
+        type: int
+        default: 9093
+      prometheus_alertmanager_version:
+        description: Alertmanager release to install.
+        type: str
+        default: "0.27.0"
+      prometheus_eda_webhook_url:
+        description: EDA controller webhook URL for Alertmanager to POST alerts to.
+        type: str
+        default: ""
+      prometheus_eda_webhook_enabled:
+        description: Wire the EDA webhook receiver into the Alertmanager config.
+        type: bool
+        default: false
+      prometheus_scrape_targets:
+        description: >-
+          List of scrape job dicts (job_name + targets list) added to prometheus.yml.
+        type: list
+        elements: dict
+        default: []
+      prometheus_node_exporter_version:
+        description: node_exporter release to install.
+        type: str
+        default: "1.8.1"
+      prometheus_node_exporter_port:
+        description: Port node_exporter listens on.
+        type: int
+        default: 9100

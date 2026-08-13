@@ -1,0 +1,85 @@
+---
+# prometheus — monitor: translate an engine-neutral monitoring_spec (emitted by a
+# product role) into Prometheus blackbox exporter probe targets and alerting rules.
+# Mirrors the contract nagios/tasks/monitor.yml implements for Nagios.
+#
+# http/tcp/ping kinds → blackbox exporter scrape_configs
+# systemd/process kinds → alerting rules rendered to prometheus_rules/<product>.yml
+
+- name: Build blackbox probe targets from monitoring_spec (http/tcp/ping)
+  ansible.builtin.set_fact:
+    _prometheus_blackbox_targets: "{{ _prometheus_blackbox_targets | default([]) + [_target] }}"
+  loop: "{{ monitoring_spec | selectattr('kind', 'in', ['http', 'tcp', 'ping']) | list }}"
+  loop_control:
+    loop_var: _mon
+    label: "{{ _mon.name }} ({{ _mon.kind }})"
+  vars:
+    _module: >-
+      {{
+        {'http': 'http_2xx', 'tcp': 'tcp_connect', 'ping': 'icmp'}[_mon.kind]
+      }}
+    _target: >-
+      {{
+        {
+          'job': _mon.name,
+          'target': (ansible_host ~ ':' ~ (_mon.port | default(''))) if _mon.kind != 'ping' else ansible_host,
+          'module': _module,
+        }
+      }}
+
+- name: Build alerting rules from monitoring_spec (systemd/process)
+  ansible.builtin.set_fact:
+    _prometheus_alert_rules: "{{ _prometheus_alert_rules | default([]) + [_rule] }}"
+  loop: "{{ monitoring_spec | selectattr('kind', 'in', ['systemd', 'process']) | list }}"
+  loop_control:
+    loop_var: _mon
+    label: "{{ _mon.name }} ({{ _mon.kind }})"
+  vars:
+    _expr: >-
+      {{
+        'node_systemd_unit_state{name="' ~ (_mon.service | default(_mon.unit | default(''))) ~ '",state="active"} == 0'
+        if _mon.kind == 'systemd'
+        else 'count(node_procs_running) by (instance) == 0'
+      }}
+    _rule:
+      alert: "{{ _mon.name | replace('-', '_') | replace(' ', '_') }}_down"
+      expr: "{{ _expr }}"
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "{{ _mon.name }} is down on {{ '{{' }} $labels.instance {{ '}}' }}"
+
+- name: Report monitor dry-run (prometheus_execute=false)
+  ansible.builtin.debug:
+    msg: >-
+      DRY RUN — prometheus_execute=false. Would render
+      {{ (_prometheus_blackbox_targets | default([])) | length }} blackbox targets and
+      {{ (_prometheus_alert_rules | default([])) | length }} alerting rules.
+  when: not (prometheus_execute | bool)
+
+- name: Render blackbox probe targets config
+  ansible.builtin.template:
+    src: prometheus_blackbox.yml.j2
+    dest: "{{ prometheus_config_dir }}/conf.d/blackbox_targets.yml"
+    owner: "{{ prometheus_user }}"
+    group: "{{ prometheus_group }}"
+    mode: "0644"
+  become: true
+  notify: prometheus - restart prometheus
+  when:
+    - prometheus_execute | bool
+    - (_prometheus_blackbox_targets | default([])) | length > 0
+
+- name: Render alerting rules
+  ansible.builtin.template:
+    src: prometheus_rules.yml.j2
+    dest: "{{ prometheus_config_dir }}/rules/{{ monitoring_spec_product | default('ansible') }}.yml"
+    owner: "{{ prometheus_user }}"
+    group: "{{ prometheus_group }}"
+    mode: "0644"
+  become: true
+  notify: prometheus - restart prometheus
+  when:
+    - prometheus_execute | bool
+    - (_prometheus_alert_rules | default([])) | length > 0

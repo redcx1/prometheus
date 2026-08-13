@@ -1,0 +1,21 @@
+---
+- name: prometheus - reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+
+- name: prometheus - restart prometheus
+  ansible.builtin.service:
+    name: prometheus
+    state: restarted
+  become: true
+  when: prometheus_manage_service | bool
+
+- name: prometheus - restart alertmanager
+  ansible.builtin.service:
+    name: alertmanager
+    state: restarted
+  become: true
+  when:
+    - prometheus_manage_service | bool
+    - prometheus_alertmanager_enabled | bool

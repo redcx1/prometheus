@@ -1,0 +1,4 @@
+---
+- name: "Dispatch to prometheus action: {{ action }}"
+  ansible.builtin.include_tasks:
+    file: "{{ _prometheus_action_map[action] }}"

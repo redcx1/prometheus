@@ -1,0 +1,31 @@
+---
+# ANVIL is a fresh, standard-bearing repo: production profile from day one —
+# the same bar every new role/collection repo starts at (see kb/linting.md).
+profile: production
+
+# No prerun installs: dependencies resolve locally via ANSIBLE_ROLES_PATH /
+# ANSIBLE_COLLECTIONS_PATH inside the EE. Without this, the presence of a
+# requirements.yml makes ansible-lint shell out to `ansible-galaxy role
+# install` mid-lint (and fail on host-key verification in the EE).
+offline: true
+
+skip_list:
+  # House handler-naming convention is '<role_name> - <action>' (lowercase
+  # role prefix, globally unique) — see CLAUDE.md Naming. Deliberate,
+  # documented deviation from name[casing] for handlers.
+  - name[casing]
+  # The platform tooling roles (execution_environment, ci_runner) predate
+  # this repo and carry documented short variable prefixes (ee_, ci_) — a
+  # deliberate interface; renaming would break every consumer. NEW roles use
+  # the full role-name prefix (e.g. tenable_nessus_*) — hold that line in
+  # review; this skip exists only for the imported tooling pair.
+  - var-naming[no-role-prefix]
+  # `action` is the platform shared-interface variable for all product roles
+  # in the monitoring family (CLAUDE.md — Role-definition doctrine). It is an
+  # intentional reserved-name use, not an accident; every product role uses it.
+  - var-naming[no-reserved]
+
+warn_list:
+  # yaml[line-length] defers to .yamllint (max 160, level: warning). Long
+  # GitHub release URLs with version variables unavoidably exceed 160 chars.
+  - yaml[line-length]

@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  role_name: prometheus
+  namespace: acme
+  author: redcx
+  description: >-
+    Prometheus monitoring server, Alertmanager, and node_exporter — full lifecycle
+    from binary install to scrape-target and alerting-rule management.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - monitoring
+    - prometheus
+    - metrics
+    - alertmanager
+    - nodeexporter
+dependencies: []

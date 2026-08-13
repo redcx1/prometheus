@@ -1,0 +1,79 @@
+---
+- name: Verify — prometheus server
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Wait for Prometheus to be ready
+      ansible.builtin.uri:
+        url: "http://localhost:9090/-/healthy"
+        method: GET
+        status_code: 200
+      register: _prom_health
+      retries: 10
+      delay: 3
+      until: _prom_health.status == 200
+
+    - name: Assert Prometheus is healthy
+      ansible.builtin.assert:
+        that: _prom_health.status == 200
+        fail_msg: "Prometheus health check failed"
+        success_msg: "Prometheus is healthy on :9090"
+
+    - name: Wait for Alertmanager to be ready
+      ansible.builtin.uri:
+        url: "http://localhost:9093/-/healthy"
+        method: GET
+        status_code: 200
+      register: _am_health
+      retries: 10
+      delay: 3
+      until: _am_health.status == 200
+
+    - name: Assert Alertmanager is healthy
+      ansible.builtin.assert:
+        that: _am_health.status == 200
+        fail_msg: "Alertmanager health check failed"
+        success_msg: "Alertmanager is healthy on :9093"
+
+    - name: Verify prometheus.yml was rendered
+      ansible.builtin.slurp:
+        src: /etc/prometheus/prometheus.yml
+      register: _prom_cfg
+      delegate_to: prometheus-server
+
+    - name: Assert prometheus.yml contains global block
+      ansible.builtin.assert:
+        that: "'global:' in (_prom_cfg.content | b64decode)"
+        fail_msg: "prometheus.yml does not contain expected global: block"
+        success_msg: "prometheus.yml rendered correctly"
+
+- name: Verify — node_exporter
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Wait for node_exporter to be ready
+      ansible.builtin.uri:
+        url: "http://localhost:9100/metrics"
+        method: GET
+        status_code: 200
+      register: _ne_health
+      retries: 10
+      delay: 3
+      until: _ne_health.status == 200
+
+    - name: Assert node_exporter is serving metrics
+      ansible.builtin.assert:
+        that: _ne_health.status == 200
+        fail_msg: "node_exporter metrics endpoint failed"
+        success_msg: "node_exporter is serving metrics on :9100"
+
+- name: Connection details
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Print endpoints
+      ansible.builtin.debug:
+        msg:
+          - "Prometheus: http://localhost:9090"
+          - "Alertmanager: http://localhost:9093"
+          - "node_exporter: http://localhost:9100/metrics"

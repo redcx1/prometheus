@@ -1,0 +1,61 @@
+---
+# prometheus — standalone example playbook.
+# Demonstrates a full server + node_exporter install on real hosts.
+# This is NOT a molecule scenario — it is a functional test playbook
+# for Tier-3 lab or manual validation.
+#
+# Prerequisites:
+#   - RHEL 9 / Rocky 9 hosts in the [prometheus_hosts] and [node_hosts] groups
+#   - inventory/test/hosts.yml with the above groups
+#   - Internet access for binary download, or prometheus_version tarball pre-staged
+
+- name: Install Prometheus server + Alertmanager
+  hosts: prometheus_hosts
+  gather_facts: true
+  roles:
+    - role: prometheus
+      vars:
+        action: install
+        prometheus_role: server
+        prometheus_execute: true
+        prometheus_scrape_targets:
+          - job_name: node
+            targets: "{{ groups['node_hosts'] | map('extract', hostvars, 'ansible_host') | map('regex_replace', '$', ':9100') | list }}"
+
+- name: Configure Prometheus
+  hosts: prometheus_hosts
+  gather_facts: false
+  roles:
+    - role: prometheus
+      vars:
+        action: configure
+        prometheus_role: server
+        prometheus_execute: true
+
+- name: Start Prometheus services
+  hosts: prometheus_hosts
+  gather_facts: false
+  roles:
+    - role: prometheus
+      vars:
+        action: started
+        prometheus_role: server
+
+- name: Install node_exporter on app hosts
+  hosts: node_hosts
+  gather_facts: true
+  roles:
+    - role: prometheus
+      vars:
+        action: install
+        prometheus_role: node_exporter
+        prometheus_execute: true
+
+- name: Start node_exporter
+  hosts: node_hosts
+  gather_facts: false
+  roles:
+    - role: prometheus
+      vars:
+        action: started
+        prometheus_role: node_exporter

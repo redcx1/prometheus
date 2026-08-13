@@ -1,0 +1,9 @@
+---
+# GitLab CI for acme.prometheus role.
+# Uses the shared lint + secrets + molecule template — see ci/role-pipeline.yml in
+# the orchestration repo for what each stage runs.
+
+include:
+  - project: cx-ansible-galaxy/ansible_galaxy
+    ref: main
+    file: ci/role-pipeline.yml

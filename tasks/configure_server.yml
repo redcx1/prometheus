@@ -1,0 +1,30 @@
+---
+- name: Report dry-run (prometheus_execute=false)
+  ansible.builtin.debug:
+    msg: >-
+      DRY RUN — prometheus_execute=false. Would render prometheus.yml and alertmanager.yml.
+  when: not (prometheus_execute | bool)
+
+- name: Configure prometheus server
+  when: prometheus_execute | bool
+  become: true
+  block:
+    - name: Deploy prometheus configuration
+      ansible.builtin.template:
+        src: prometheus.yml.j2
+        dest: "{{ prometheus_config_dir }}/prometheus.yml"
+        owner: "{{ prometheus_user }}"
+        group: "{{ prometheus_group }}"
+        mode: "0644"
+        validate: /usr/local/bin/promtool check config %s
+      notify: prometheus - restart prometheus
+
+    - name: Deploy alertmanager configuration
+      ansible.builtin.template:
+        src: alertmanager.yml.j2
+        dest: "{{ prometheus_alertmanager_config_dir }}/alertmanager.yml"
+        owner: "{{ prometheus_user }}"
+        group: "{{ prometheus_group }}"
+        mode: "0644"
+      notify: prometheus - restart alertmanager
+      when: prometheus_alertmanager_enabled | bool

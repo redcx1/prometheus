@@ -1,0 +1,51 @@
+---
+- name: Converge — prometheus server
+  hosts: prometheus-server
+  gather_facts: true
+  tasks:
+    - name: Install and configure Prometheus server
+      ansible.builtin.include_role:
+        name: prometheus
+      vars:
+        action: install
+        prometheus_role: server
+        prometheus_execute: true
+        prometheus_manage_service: true
+
+    - name: Configure Prometheus
+      ansible.builtin.include_role:
+        name: prometheus
+      vars:
+        action: configure
+        prometheus_role: server
+        prometheus_execute: true
+        prometheus_manage_service: true
+
+    - name: Start Prometheus services
+      ansible.builtin.include_role:
+        name: prometheus
+      vars:
+        action: started
+        prometheus_role: server
+        prometheus_manage_service: true
+
+- name: Converge — node_exporter
+  hosts: prometheus-node
+  gather_facts: true
+  tasks:
+    - name: Install node_exporter
+      ansible.builtin.include_role:
+        name: prometheus
+      vars:
+        action: install
+        prometheus_role: node_exporter
+        prometheus_execute: true
+        prometheus_manage_service: true
+
+    - name: Start node_exporter
+      ansible.builtin.include_role:
+        name: prometheus
+      vars:
+        action: started
+        prometheus_role: node_exporter
+        prometheus_manage_service: true

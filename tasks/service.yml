@@ -1,0 +1,29 @@
+---
+- name: Manage prometheus services
+  when:
+    - prometheus_manage_service | bool
+    - prometheus_role == 'server'
+  become: true
+  block:
+    - name: Manage prometheus service
+      ansible.builtin.service:
+        name: prometheus
+        state: "{{ action }}"
+        enabled: true
+
+    - name: Manage alertmanager service
+      ansible.builtin.service:
+        name: alertmanager
+        state: "{{ action }}"
+        enabled: true
+      when: prometheus_alertmanager_enabled | bool
+
+- name: Manage node_exporter service
+  when:
+    - prometheus_manage_service | bool
+    - prometheus_role == 'node_exporter'
+  ansible.builtin.service:
+    name: node_exporter
+    state: "{{ action }}"
+    enabled: true
+  become: true

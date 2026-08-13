@@ -1,0 +1,4 @@
+---
+- name: node_exporter has no config file — flag-driven via systemd unit
+  ansible.builtin.debug:
+    msg: "node_exporter {{ prometheus_node_exporter_version }} configured via systemd unit flags only."

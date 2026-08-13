@@ -1,0 +1,136 @@
+---
+# prometheus — standalone-first defaults. Full lifecycle for Prometheus server,
+# Alertmanager, and node_exporter. See meta/argument_specs.yml for the full contract.
+
+# Dispatcher map (private — not overridden from inventory)
+_prometheus_action_map:
+  install: install.yml
+  configure: configure.yml
+  started: service.yml
+  stopped: service.yml
+  restarted: service.yml
+  monitor: monitor.yml
+
+# ---------------------------------------------------------------------------
+# Shared interface
+# ---------------------------------------------------------------------------
+action: install
+prometheus_role: server          # server | node_exporter
+prometheus_execute: false        # dry-run gate — false reports intent without writing
+
+# ---------------------------------------------------------------------------
+# Prometheus server (prometheus_role: server)
+# Binary install from GitHub releases — no package repo dependency.
+# ---------------------------------------------------------------------------
+prometheus_version: "2.53.0"
+prometheus_user: prometheus
+prometheus_group: prometheus
+prometheus_port: 9090
+prometheus_data_dir: /var/lib/prometheus
+prometheus_config_dir: /etc/prometheus
+prometheus_retention_time: "15d"
+prometheus_manage_service: true  # set false in containers where systemd is absent
+
+# ---------------------------------------------------------------------------
+# Alertmanager (co-installed on server host)
+# ---------------------------------------------------------------------------
+prometheus_alertmanager_enabled: true
+prometheus_alertmanager_port: 9093
+prometheus_alertmanager_version: "0.27.0"
+prometheus_alertmanager_config_dir: /etc/alertmanager
+prometheus_alertmanager_data_dir: /var/lib/alertmanager
+prometheus_eda_webhook_url: ""
+prometheus_eda_webhook_enabled: false
+
+# Scrape targets — populated from inventory
+prometheus_scrape_targets: []
+#  - job_name: node
+#    targets: ["host1:9100", "host2:9100"]
+
+# ---------------------------------------------------------------------------
+# node_exporter (prometheus_role: node_exporter)
+# ---------------------------------------------------------------------------
+prometheus_node_exporter_version: "1.8.1"
+prometheus_node_exporter_port: 9100
+
+# ---------------------------------------------------------------------------
+# Capacity profile — tells capacity_preflight what this role demands.
+# ---------------------------------------------------------------------------
+prometheus_sizing_tier: m
+
+prometheus_capacity_demand:
+  cpu: 1
+  memory_mb: 2048
+  disk_gb: 20
+
+# ---------------------------------------------------------------------------
+# Monitoring spec — engine-neutral contract.
+# Feed to: role: nagios / vars: { action: monitor, monitoring_spec: "{{ prometheus_monitoring_spec }}" }
+# ---------------------------------------------------------------------------
+prometheus_monitoring_spec:
+  - {name: prometheus-web,   kind: http,    port: 9090, url: /-/healthy}
+  - {name: alertmanager-web, kind: http,    port: 9093, url: /-/healthy}
+  - {name: prometheus-svc,   kind: systemd, service: prometheus}
+
+# ---------------------------------------------------------------------------
+# Firewall — consumed by the firewall role (ansible.posix.firewalld).
+# CIS RHEL 9 v2.0.0 / ISM-1521 ICMP hardening baseline.
+# ---------------------------------------------------------------------------
+prometheus_firewall:
+  - zone: public
+    port: '9090/tcp'
+    state: enabled
+    permanent: true
+  - zone: public
+    port: '9093/tcp'
+    state: enabled
+    permanent: true
+  - zone: public
+    port: '9100/tcp'
+    state: enabled
+    permanent: true
+
+  - zone: public
+    rich_rule: >-
+      rule family="ipv4" source address="{{ prometheus_mgmt_cidr | default('0.0.0.0/0') }}"
+      service name="ssh" accept
+    state: enabled
+    permanent: true
+
+  - zone: public
+    rich_rule: 'rule priority="-10" family="ipv4" icmp-type name="echo-request" accept limit value="10/s"'
+    state: enabled
+    permanent: true
+  - zone: public
+    rich_rule: 'rule priority="10" family="ipv4" icmp-type name="echo-request" drop'
+    state: enabled
+    permanent: true
+  - zone: public
+    rich_rule: 'rule family="ipv4" icmp-type name="redirect" drop'
+    state: enabled
+    permanent: true
+  - zone: public
+    rich_rule: 'rule family="ipv4" icmp-type name="timestamp-request" drop'
+    state: enabled
+    permanent: true
+  - zone: public
+    rich_rule: 'rule family="ipv4" icmp-type name="timestamp-reply" drop'
+    state: enabled
+    permanent: true
+  - zone: public
+    rich_rule: 'rule family="ipv4" icmp-type name="address-mask-request" drop'
+    state: enabled
+    permanent: true
+
+# ---------------------------------------------------------------------------
+# Egress filtering — applied at security_level: secret or top_secret.
+# ---------------------------------------------------------------------------
+prometheus_firewall_egress:
+  - policy: output
+    rich_rule: 'rule family="ipv4" port port="25" protocol="tcp" reject'
+    state: enabled
+    permanent: true
+  - policy: output
+    rich_rule: 'rule family="ipv4" port port="23" protocol="tcp" reject'
+    state: enabled
+    permanent: true
