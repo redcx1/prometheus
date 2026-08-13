@@ -49,9 +49,9 @@ provisioner:
   inventory:
     host_vars:
       prometheus-server:
-        ansible_host: localhost
+        ansible_become: false
       prometheus-node:
-        ansible_host: localhost
+        ansible_become: false
 
 scenario:
   test_sequence:

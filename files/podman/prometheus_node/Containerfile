@@ -1,0 +1,32 @@
+# prometheus_node test substrate — UBI9 base with openssh-server.
+#
+# Provides an SSH-accessible RHEL 9 container for the node_exporter component.
+# The node_exporter binary is downloaded and installed by 'action: install' —
+# this image supplies OS transport only.
+#
+# DIGEST-PIN-REQUIRED: Replace the tag below with @sha256:<digest> after the
+# first pull: podman inspect registry.access.redhat.com/ubi9/ubi:9.5 --format '{{.Digest}}'
+# Re-pin → rebuild → container-security scan per CLAUDE.md container posture.
+#
+# Runtime requirements (pod spec):
+#   SSH_AUTHORIZED_KEY env — public key for Ansible to connect as root
+#   Port: 22/tcp (SSH), 9100/tcp (node_exporter metrics)
+ARG BASE=registry.access.redhat.com/ubi9/ubi:9.5
+FROM ${BASE}
+
+RUN dnf install -y --nodocs \
+        openssh-server \
+        python3 \
+        sudo \
+        tar \
+        gzip \
+        curl \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 0755 /usr/local/bin/entrypoint.sh
+
+EXPOSE 22 9100
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

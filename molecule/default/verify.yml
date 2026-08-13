@@ -5,7 +5,7 @@
   tasks:
     - name: Wait for Prometheus to be ready
       ansible.builtin.uri:
-        url: "http://localhost:9090/-/healthy"
+        url: "http://host.containers.internal:9090/-/healthy"
         method: GET
         status_code: 200
       register: _prom_health
@@ -21,7 +21,7 @@
 
     - name: Wait for Alertmanager to be ready
       ansible.builtin.uri:
-        url: "http://localhost:9093/-/healthy"
+        url: "http://host.containers.internal:9093/-/healthy"
         method: GET
         status_code: 200
       register: _am_health
@@ -53,7 +53,7 @@
   tasks:
     - name: Wait for node_exporter to be ready
       ansible.builtin.uri:
-        url: "http://localhost:9100/metrics"
+        url: "http://host.containers.internal:9100/metrics"
         method: GET
         status_code: 200
       register: _ne_health

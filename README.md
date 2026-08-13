@@ -133,11 +133,18 @@ cd roles/prometheus && molecule test          # standalone, independent of any d
 
 | Scenario | Platform | Status |
 |---|---|---|
-| default | UBI9 ubi-init (prometheus-server, prometheus-node) | Pending first run |
+| default | UBI9 ubi-init (prometheus-server, prometheus-node) | **PASS** — all 8 phases green; verify HTTP 200 on :9090/:9093/:9100; prometheus.yml assert ok; idempotence confirmed (changed=0). Register: `prometheus-tier2-001` (2026-08-13) |
 
 ### Bugfixes
 
-_Bugs found and fixed during scaffold — see BUGFIXES.md in the orchestration repo._
+| Bug | File | Description |
+|---|---|---|
+| BUG-021 | `meta/main.yml` | Galaxy tag `node_exporter` contained underscore — renamed to `nodeexporter` |
+| BUG-019 | `molecule/default/molecule.yml` | `ansible_host: localhost` in provisioner host_vars broke Docker connection plugin (exec'd into "localhost" container) |
+| BUG-020 | `molecule/default/verify.yml` | URI checks used `localhost` — unreachable from EE network namespace; changed to `host.containers.internal` |
+| BUG-022 | `molecule/default/molecule.yml` | `become: true` on already-root ubi-init container called absent `sudo`; suppressed with `ansible_become: false` |
+
+Full root causes: `BUGFIXES.md` in the orchestration repo (BUG-019 through BUG-022).
 
 ## Support / License
 
