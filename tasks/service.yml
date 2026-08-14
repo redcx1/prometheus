@@ -22,8 +22,10 @@
   when:
     - prometheus_manage_service | bool
     - prometheus_role == 'node_exporter'
-  ansible.builtin.service:
-    name: node_exporter
-    state: "{{ action }}"
-    enabled: true
   become: true
+  block:
+    - name: Manage node_exporter service
+      ansible.builtin.service:
+        name: node_exporter
+        state: "{{ action }}"
+        enabled: true

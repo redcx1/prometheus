@@ -1,0 +1,9 @@
+---
+# Role-internal state — not overridable from inventory.
+_prometheus_action_map:
+  install: install.yml
+  configure: configure.yml
+  started: service.yml
+  stopped: service.yml
+  restarted: service.yml
+  monitor: monitor.yml

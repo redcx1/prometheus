@@ -47,6 +47,18 @@
         fail_msg: "prometheus.yml does not contain expected global: block"
         success_msg: "prometheus.yml rendered correctly"
 
+    - name: Verify alertmanager.yml was rendered
+      ansible.builtin.slurp:
+        src: /etc/alertmanager/alertmanager.yml
+      register: _am_cfg
+      delegate_to: prometheus-server
+
+    - name: Assert alertmanager.yml contains route block
+      ansible.builtin.assert:
+        that: "'route:' in (_am_cfg.content | b64decode)"
+        fail_msg: "alertmanager.yml does not contain expected route: block"
+        success_msg: "alertmanager.yml rendered correctly"
+
 - name: Verify — node_exporter
   hosts: localhost
   gather_facts: false
@@ -74,6 +86,6 @@
     - name: Print endpoints
       ansible.builtin.debug:
         msg:
-          - "Prometheus: http://localhost:9090"
-          - "Alertmanager: http://localhost:9093"
-          - "node_exporter: http://localhost:9100/metrics"
+          - "Prometheus: http://host.containers.internal:9090"
+          - "Alertmanager: http://host.containers.internal:9093"
+          - "node_exporter: http://host.containers.internal:9100/metrics"

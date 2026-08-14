@@ -3,6 +3,8 @@ driver:
   name: docker
 
 platforms:
+  # DIGEST-PIN-REQUIRED: pin these images by digest before production use.
+  # Re-pin → rebuild → full test matrix → container-security scan (ANVIL convention).
   - name: prometheus-server
     image: registry.access.redhat.com/ubi9/ubi-init:latest
     pre_build_image: true

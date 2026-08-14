@@ -40,20 +40,21 @@
     - name: Download Prometheus binary archive
       ansible.builtin.get_url:
         url: >-
-          https://github.com/prometheus/prometheus/releases/download/v{{ prometheus_version }}/prometheus-{{ prometheus_version }}.linux-amd64.tar.gz
+          https://github.com/prometheus/prometheus/releases/download/v{{ prometheus_version }}/prometheus-{{ prometheus_version }}.linux-{{ prometheus_arch }}.tar.gz
         dest: "/tmp/prometheus-{{ prometheus_version }}.tar.gz"
         mode: "0644"
+        checksum: "{{ 'sha256:' ~ prometheus_binary_checksum if prometheus_binary_checksum | length > 0 else omit }}"
 
     - name: Extract Prometheus archive
       ansible.builtin.unarchive:
         src: "/tmp/prometheus-{{ prometheus_version }}.tar.gz"
         dest: /tmp
         remote_src: true
-        creates: "/tmp/prometheus-{{ prometheus_version }}.linux-amd64"
+        creates: "/tmp/prometheus-{{ prometheus_version }}.linux-{{ prometheus_arch }}"
 
     - name: Install prometheus binary
       ansible.builtin.copy:
-        src: "/tmp/prometheus-{{ prometheus_version }}.linux-amd64/prometheus"
+        src: "/tmp/prometheus-{{ prometheus_version }}.linux-{{ prometheus_arch }}/prometheus"
         dest: /usr/local/bin/prometheus
         owner: root
         group: root
@@ -62,7 +63,7 @@
 
     - name: Install promtool binary
       ansible.builtin.copy:
-        src: "/tmp/prometheus-{{ prometheus_version }}.linux-amd64/promtool"
+        src: "/tmp/prometheus-{{ prometheus_version }}.linux-{{ prometheus_arch }}/promtool"
         dest: /usr/local/bin/promtool
         owner: root
         group: root
@@ -95,20 +96,21 @@
         - name: Download Alertmanager archive
           ansible.builtin.get_url:
             url: >-
-              https://github.com/prometheus/alertmanager/releases/download/v{{ prometheus_alertmanager_version }}/alertmanager-{{ prometheus_alertmanager_version }}.linux-amd64.tar.gz
+              https://github.com/prometheus/alertmanager/releases/download/v{{ prometheus_alertmanager_version }}/alertmanager-{{ prometheus_alertmanager_version }}.linux-{{ prometheus_arch }}.tar.gz
             dest: "/tmp/alertmanager-{{ prometheus_alertmanager_version }}.tar.gz"
             mode: "0644"
+            checksum: "{{ 'sha256:' ~ prometheus_alertmanager_checksum if prometheus_alertmanager_checksum | length > 0 else omit }}"
 
         - name: Extract Alertmanager archive
           ansible.builtin.unarchive:
             src: "/tmp/alertmanager-{{ prometheus_alertmanager_version }}.tar.gz"
             dest: /tmp
             remote_src: true
-            creates: "/tmp/alertmanager-{{ prometheus_alertmanager_version }}.linux-amd64"
+            creates: "/tmp/alertmanager-{{ prometheus_alertmanager_version }}.linux-{{ prometheus_arch }}"
 
         - name: Install alertmanager binary
           ansible.builtin.copy:
-            src: "/tmp/alertmanager-{{ prometheus_alertmanager_version }}.linux-amd64/alertmanager"
+            src: "/tmp/alertmanager-{{ prometheus_alertmanager_version }}.linux-{{ prometheus_arch }}/alertmanager"
             dest: /usr/local/bin/alertmanager
             owner: root
             group: root
@@ -124,6 +126,3 @@
             mode: "0644"
           notify: prometheus - reload systemd
 
-    - name: Reload systemd daemon
-      ansible.builtin.systemd:
-        daemon_reload: true

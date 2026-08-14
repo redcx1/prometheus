@@ -101,3 +101,86 @@ argument_specs:
         description: Port node_exporter listens on.
         type: int
         default: 9100
+      prometheus_user:
+        description: System user that runs the Prometheus server process.
+        type: str
+        default: prometheus
+      prometheus_group:
+        description: System group for the Prometheus server process.
+        type: str
+        default: prometheus
+      prometheus_alertmanager_config_dir:
+        description: Alertmanager configuration directory.
+        type: str
+        default: /etc/alertmanager
+      prometheus_alertmanager_data_dir:
+        description: Alertmanager data/storage directory.
+        type: str
+        default: /var/lib/alertmanager
+      prometheus_arch:
+        description: >-
+          CPU architecture string as used in Prometheus release tarballs (amd64, arm64).
+          Computed from ansible_architecture; override only for cross-arch installs.
+        type: str
+        default: "{{ ansible_architecture | replace('x86_64', 'amd64') | replace('aarch64', 'arm64') }}"
+      prometheus_binary_checksum:
+        description: >-
+          SHA-256 checksum for the Prometheus archive. Empty string skips verification.
+          Pin this in inventory for reproducible, tamper-resistant installs.
+        type: str
+        default: ""
+      prometheus_alertmanager_checksum:
+        description: SHA-256 checksum for the Alertmanager archive. Empty string skips verification.
+        type: str
+        default: ""
+      prometheus_node_exporter_checksum:
+        description: SHA-256 checksum for the node_exporter archive. Empty string skips verification.
+        type: str
+        default: ""
+      prometheus_scrape_interval:
+        description: Global scrape interval written into prometheus.yml.
+        type: str
+        default: "15s"
+      prometheus_evaluation_interval:
+        description: Global rule evaluation interval written into prometheus.yml.
+        type: str
+        default: "15s"
+      prometheus_alertmanager_group_wait:
+        description: Alertmanager group_wait — how long to buffer alerts before firing the first notification.
+        type: str
+        default: "30s"
+      prometheus_alertmanager_group_interval:
+        description: Alertmanager group_interval — how long to wait before sending a second notification for new alerts in the same group.
+        type: str
+        default: "5m"
+      prometheus_alertmanager_repeat_interval:
+        description: Alertmanager repeat_interval — how long to wait before re-sending a notification for a still-firing alert.
+        type: str
+        default: "4h"
+      prometheus_node_exporter_user:
+        description: System user the node_exporter process runs as.
+        type: str
+        default: nobody
+      prometheus_blackbox_host:
+        description: Hostname or IP of the blackbox exporter, used in prometheus.yml relabelling.
+        type: str
+        default: localhost
+      prometheus_blackbox_port:
+        description: Port the blackbox exporter listens on.
+        type: int
+        default: 9115
+      monitoring_spec:
+        description: >-
+          Engine-neutral list of service monitoring requests (shared interface, matches
+          the monitoring_stack dispatcher contract). Each entry is a dict with at minimum
+          a name and kind. action: monitor translates these into Prometheus blackbox
+          targets and alerting rules.
+        type: list
+        elements: dict
+        default: []
+      monitoring_spec_product:
+        description: >-
+          Selects which monitoring_spec entries this role processes. Defaults to 'ansible'
+          (all ansible-managed services).
+        type: str
+        default: ansible

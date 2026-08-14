@@ -37,9 +37,13 @@ functional_requirements:
       The monitor action SHALL translate an engine-neutral monitoring_spec into
       Prometheus blackbox exporter probe targets (http/tcp/ping kinds) and alerting
       rules (systemd/process kinds) without requiring product-specific knowledge.
-    tier: 2
+    tier: 3
     verified_by:
-      - molecule: default
+      - lab: tier3-monitor-action
+    notes: >-
+      The default molecule scenario does not exercise action: monitor (no blackbox
+      exporter in the CI topology). Covered by Tier 3 lab playbook. Gap tracked in
+      project backlog.
 
   - req_id: PROMETHEUS-FR-005
     statement: >-

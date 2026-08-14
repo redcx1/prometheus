@@ -1,10 +1,11 @@
+# {{ ansible_managed }}
 [Unit]
 Description=Node Exporter
 After=network-online.target
 
 [Service]
 Type=simple
-User=nobody
+User={{ prometheus_node_exporter_user }}
 ExecStart=/usr/local/bin/node_exporter \
   --web.listen-address=:{{ prometheus_node_exporter_port }}
 Restart=on-failure

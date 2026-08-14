@@ -2,15 +2,6 @@
 # prometheus — standalone-first defaults. Full lifecycle for Prometheus server,
 # Alertmanager, and node_exporter. See meta/argument_specs.yml for the full contract.
 
-# Dispatcher map (private — not overridden from inventory)
-_prometheus_action_map:
-  install: install.yml
-  configure: configure.yml
-  started: service.yml
-  stopped: service.yml
-  restarted: service.yml
-  monitor: monitor.yml
-
 # ---------------------------------------------------------------------------
 # Shared interface
 # ---------------------------------------------------------------------------
@@ -23,12 +14,16 @@ prometheus_execute: false        # dry-run gate — false reports intent without
 # Binary install from GitHub releases — no package repo dependency.
 # ---------------------------------------------------------------------------
 prometheus_version: "2.53.0"
+prometheus_arch: "{{ ansible_architecture | replace('x86_64', 'amd64') | replace('aarch64', 'arm64') }}"
+prometheus_binary_checksum: ""     # sha256:<hex> — set to verify the downloaded archive
 prometheus_user: prometheus
 prometheus_group: prometheus
 prometheus_port: 9090
 prometheus_data_dir: /var/lib/prometheus
 prometheus_config_dir: /etc/prometheus
 prometheus_retention_time: "15d"
+prometheus_scrape_interval: "15s"
+prometheus_evaluation_interval: "15s"
 prometheus_manage_service: true  # set false in containers where systemd is absent
 
 # ---------------------------------------------------------------------------
@@ -37,8 +32,12 @@ prometheus_manage_service: true  # set false in containers where systemd is abse
 prometheus_alertmanager_enabled: true
 prometheus_alertmanager_port: 9093
 prometheus_alertmanager_version: "0.27.0"
+prometheus_alertmanager_checksum: ""  # sha256:<hex> — set to verify the downloaded archive
 prometheus_alertmanager_config_dir: /etc/alertmanager
 prometheus_alertmanager_data_dir: /var/lib/alertmanager
+prometheus_alertmanager_group_wait: "30s"
+prometheus_alertmanager_group_interval: "5m"
+prometheus_alertmanager_repeat_interval: "4h"
 prometheus_eda_webhook_url: ""
 prometheus_eda_webhook_enabled: false
 
@@ -51,7 +50,23 @@ prometheus_scrape_targets: []
 # node_exporter (prometheus_role: node_exporter)
 # ---------------------------------------------------------------------------
 prometheus_node_exporter_version: "1.8.1"
+prometheus_node_exporter_checksum: ""  # sha256:<hex> — set to verify the downloaded archive
 prometheus_node_exporter_port: 9100
+prometheus_node_exporter_user: nobody
+
+# ---------------------------------------------------------------------------
+# Blackbox exporter — consumed by action: monitor when kind is http/tcp/ping.
+# ---------------------------------------------------------------------------
+prometheus_blackbox_host: localhost
+prometheus_blackbox_port: 9115
+
+# ---------------------------------------------------------------------------
+# Monitoring contract — shared interface passed by callers to action: monitor.
+# monitoring_spec is an engine-neutral list (see docs/scaffolding-templates.md).
+# monitoring_spec_product names the output rule file (defaults to 'ansible').
+# ---------------------------------------------------------------------------
+monitoring_spec: []
+monitoring_spec_product: ansible
 
 # ---------------------------------------------------------------------------
 # Capacity profile — tells capacity_preflight what this role demands.

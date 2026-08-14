@@ -1,7 +1,8 @@
+# {{ ansible_managed }}
 ---
 global:
-  scrape_interval: 15s
-  evaluation_interval: 15s
+  scrape_interval: {{ prometheus_scrape_interval }}
+  evaluation_interval: {{ prometheus_evaluation_interval }}
 
 {% if prometheus_alertmanager_enabled %}
 alerting:

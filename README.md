@@ -1,7 +1,5 @@
 # prometheus
 
-> **ANVIL Demo** — [How this role was built (AI-assisted session log)](docs/creation-log.md)
-
 ## Description
 
 A **product role** (standalone-first) that automates the full lifecycle of Prometheus
@@ -47,6 +45,59 @@ Selectable by the `monitoring_stack` dispatcher as `mon_type: prometheus`.
 | `prometheus_scrape_targets` | `[]` | List of scrape job dicts (`job_name` + `targets`) added to prometheus.yml |
 | `prometheus_node_exporter_version` | `1.8.1` | node_exporter release to install |
 | `prometheus_node_exporter_port` | `9100` | Port node_exporter listens on |
+| `prometheus_user` | `prometheus` | System user the Prometheus server process runs as |
+| `prometheus_group` | `prometheus` | System group for the Prometheus server process |
+| `prometheus_alertmanager_config_dir` | `/etc/alertmanager` | Alertmanager configuration directory |
+| `prometheus_alertmanager_data_dir` | `/var/lib/alertmanager` | Alertmanager data directory |
+| `prometheus_arch` | computed | CPU arch string for release tarballs (`amd64`, `arm64`); derived from `ansible_architecture` |
+| `prometheus_binary_checksum` | `""` | SHA-256 checksum for Prometheus archive; empty skips verification |
+| `prometheus_alertmanager_checksum` | `""` | SHA-256 checksum for Alertmanager archive |
+| `prometheus_node_exporter_checksum` | `""` | SHA-256 checksum for node_exporter archive |
+| `prometheus_scrape_interval` | `15s` | Global scrape interval written into prometheus.yml |
+| `prometheus_evaluation_interval` | `15s` | Global rule evaluation interval |
+| `prometheus_alertmanager_group_wait` | `30s` | Alertmanager: how long to buffer before first notification |
+| `prometheus_alertmanager_group_interval` | `5m` | Alertmanager: wait before second notification for same group |
+| `prometheus_alertmanager_repeat_interval` | `4h` | Alertmanager: wait before re-sending a still-firing alert |
+| `prometheus_node_exporter_user` | `nobody` | User the node_exporter process runs as |
+| `prometheus_blackbox_host` | `localhost` | Hostname of the blackbox exporter for relabelling |
+| `prometheus_blackbox_port` | `9115` | Port the blackbox exporter listens on |
+| `monitoring_spec` | `[]` | Engine-neutral service monitoring requests (shared interface with monitoring_stack) |
+| `monitoring_spec_product` | `ansible` | Filters which monitoring_spec entries this role processes |
+
+## Inventory Wiring
+
+Place Prometheus server hosts in a `prometheus_hosts` group and node_exporter hosts
+in an `app_servers` (or equivalent) group. A minimal `group_vars` layout:
+
+```
+inventories/
+  prod/
+    group_vars/
+      prometheus_hosts/
+        vars.yml       # prometheus_* knobs, prometheus_execute: true
+        vault.yml      # any secrets (e.g. webhook tokens)
+      app_servers/
+        vars.yml       # prometheus_role: node_exporter, prometheus_execute: true
+```
+
+`group_vars/prometheus_hosts/vars.yml` example:
+
+```yaml
+action: install
+prometheus_role: server
+prometheus_execute: true
+prometheus_scrape_targets:
+  - job_name: node
+    targets: "{{ groups['app_servers'] | map('extract', hostvars, 'ansible_host') | map('regex_replace', '$', ':9100') | list }}"
+```
+
+Pin checksums in inventory for tamper-resistant production installs:
+
+```yaml
+prometheus_binary_checksum: "e1f4a38c1b40b08d32d6a7e12eb0bd5e0cf6f2c1..."
+prometheus_alertmanager_checksum: "8f4a1b..."
+prometheus_node_exporter_checksum: "c2d9e1..."
+```
 
 ## Use Cases
 
